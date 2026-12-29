@@ -1,0 +1,38 @@
+# Integration test of sc_database with the mysql backend against a real database server.
+# Run it with ./run.sh (see README_EN.md).
+# The credentials below are only used by this throwaway test database.
+
+services:
+  db:
+    image: ${DB_IMAGE:-mariadb:11.4}
+    environment:
+      MYSQL_ROOT_PASSWORD: root_test_only
+      MYSQL_DATABASE: sc_test
+      MYSQL_USER: sc_user
+      MYSQL_PASSWORD: sc_password_test_only
+    tmpfs:
+      - /var/lib/mysql
+
+  tests:
+    build: .
+    depends_on:
+      - db
+    environment:
+      DB_ADDRESS: db
+      DB_PORT: "3306"
+      DB_NAME: sc_test
+      DB_USER: sc_user
+      DB_PASSWORD: sc_password_test_only
+      LUA_VERSIONS: ${LUA_VERSIONS:-5.3 5.4}
+    volumes:
+      - ../../..:/src:ro
+    command:
+      - bash
+      - -c
+      - |
+        status=0
+        for version in $$LUA_VERSIONS; do
+          echo "===== Lua $$version ====="
+          lua$$version tests/integration/sc_database_mysql/sc_database_mysql.lua || status=1
+        done
+        exit $$status

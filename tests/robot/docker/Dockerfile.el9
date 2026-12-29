@@ -1,0 +1,104 @@
+FROM almalinux:9
+
+ARG CENTREON_VERSION=25.10
+ARG CENTREON_CHANNEL=unstable
+ARG DISTRIB=el9
+
+RUN dnf install -y 'dnf-command(config-manager)' epel-release zstd \
+    && dnf install -y --allowerasing curl \
+    && dnf config-manager --set-enabled crb \
+    && curl -sSL "https://yum-gpg.centreon.com/RPM-GPG-KEY-CES" -o /tmp/RPM-GPG-KEY-CES \
+    && rpm --import /tmp/RPM-GPG-KEY-CES
+
+# Same repo layout as .github/actions/test-packages/action.yml, restricted to the
+# channel needed to run a real engine+broker pair (default: unstable). rpm-plugins is
+# needed too: lua-lsqlite3 (see below) is published there, not in rpm-standard.
+RUN cat > /etc/yum.repos.d/centreon-standard.repo << EOF
+[centreon-${CENTREON_VERSION}-${CENTREON_CHANNEL}]
+name=Centreon open source software repository.
+baseurl=https://packages.centreon.com/rpm-standard/${CENTREON_VERSION}/${DISTRIB}/${CENTREON_CHANNEL}/x86_64/
+enabled=1
+gpgcheck=1
+gpgkey=https://yum-gpg.centreon.com/RPM-GPG-KEY-CES
+module_hotfixes=1
+
+[centreon-${CENTREON_VERSION}-${CENTREON_CHANNEL}-noarch]
+name=Centreon open source software repository.
+baseurl=https://packages.centreon.com/rpm-standard/${CENTREON_VERSION}/${DISTRIB}/${CENTREON_CHANNEL}/noarch/
+enabled=1
+gpgcheck=1
+gpgkey=https://yum-gpg.centreon.com/RPM-GPG-KEY-CES
+module_hotfixes=1
+
+[centreon-plugins-${CENTREON_CHANNEL}]
+name=centreon plugins ${CENTREON_CHANNEL} x86_64
+baseurl=https://packages.centreon.com/rpm-plugins/${DISTRIB}/${CENTREON_CHANNEL}/x86_64
+enabled=1
+gpgcheck=1
+gpgkey=https://yum-gpg.centreon.com/RPM-GPG-KEY-CES
+
+[centreon-plugins-${CENTREON_CHANNEL}-noarch]
+name=centreon plugins ${CENTREON_CHANNEL} noarch
+baseurl=https://packages.centreon.com/rpm-plugins/${DISTRIB}/${CENTREON_CHANNEL}/noarch
+enabled=1
+gpgcheck=1
+gpgkey=https://yum-gpg.centreon.com/RPM-GPG-KEY-CES
+EOF
+
+# centreon-engine-daemon / centreon-broker-cbd pull in centreon-engine, centreon-broker,
+# centreon-broker-core, centreon-clib and lua as dependencies. lua-lsqlite3 is needed by
+# storage_backends/sc_storage_sqlite.lua (`require("lsqlite3")`), itself needed by the
+# downtime-replay feature's storage_backend=sqlite - see tests/robot/README_EN.md/README_FR.md
+# "Writing a new test" section for the whole story (default "broker" backend is a no-op
+# placeholder; this package used to not exist in any repo, now published in rpm-plugins).
+# lua-cffi + librdkafka are needed by kafka-events-apiv2.lua's bundled rdkafka binding
+# (modules/.../rdkafka/librdkafka.lua): it does `pcall(require, "ffi")` (LuaJIT-only, absent
+# under broker's plain PUC-Rio Lua here) and falls back to `require("cffi")` - lua-cffi
+# provides that as a compatible shim (same function set: cast/cdef/errno/gc/load/new/string).
+# librdkafka is the real native C client library ffi.load()s at runtime.
+RUN dnf install -y \
+        centreon-engine-daemon \
+        centreon-broker-cbd \
+        lua-curl \
+        lua-lsqlite3 \
+        lua-socket \
+        lua-openssl \
+        lua-cffi \
+        librdkafka \
+        lua-devel \
+        luarocks \
+        python3 \
+        python3-pip \
+    && dnf clean all
+
+RUN pip3 install --no-cache-dir robotframework
+
+# pagerduty-events-apiv2.lua requires "luatz" (RFC 3339 timestamps) - a pure-Lua library not
+# packaged by any distro repo here, only installable via luarocks (needs lua-devel's headers
+# to build against, even though luatz itself has no C parts to compile).
+RUN luarocks install luatz
+
+# Install the shared stream-connector lua library at the same path used by the
+# real .deb/.rpm package (packaging/connectors-lib/centreon-stream-connectors-lib.yaml),
+# so `require("centreon-stream-connectors-lib.xxx")` resolves through Lua's default package.path.
+RUN luaver=$(lua -e "print(string.sub(_VERSION, 5))") \
+    && mkdir -p "/usr/share/lua/${luaver}" \
+    && echo "${luaver}" > /etc/centreon-stream-connectors-lib-luaver
+
+COPY . /opt/centreon-stream-connector-scripts
+
+RUN luaver=$(cat /etc/centreon-stream-connectors-lib-luaver) \
+    && rm -rf "/usr/share/lua/${luaver}/centreon-stream-connectors-lib" \
+    && cp -r /opt/centreon-stream-connector-scripts/modules/centreon-stream-connectors-lib \
+        "/usr/share/lua/${luaver}/centreon-stream-connectors-lib"
+
+RUN cp /opt/centreon-stream-connector-scripts/tests/robot/config/engine/*.cfg /etc/centreon-engine/ \
+    && cp /opt/centreon-stream-connector-scripts/tests/robot/config/broker/*.json /etc/centreon-broker/ \
+    && mkdir -p /var/lib/centreon-engine/rw /var/lib/centreon-broker \
+        /var/log/centreon-engine /var/log/centreon-broker \
+        /opt/centreon-stream-connector-scripts/tests/robot/results \
+    && touch /var/log/centreon-engine/retention.dat
+
+WORKDIR /opt/centreon-stream-connector-scripts
+
+CMD ["robot", "--outputdir", "/opt/centreon-stream-connector-scripts/tests/robot/results", "/opt/centreon-stream-connector-scripts/tests/robot/connectors"]

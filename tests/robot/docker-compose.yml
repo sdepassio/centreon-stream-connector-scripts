@@ -1,0 +1,121 @@
+# Every service shares this pattern: build one distro's image and run its default
+# CMD (the robot suite). `docker compose build <service>` builds a single image;
+# plain `docker compose build` builds every service (el10/trixie included - their
+# upstream repo used to 404, confirmed back on the standard rpm-standard/apt-standard
+# 26.10 channel on 2026-08-20).
+# `docker compose up` runs every default-profile service's tests in parallel from
+# already-built images (each writes its own results/<distro>/ so they don't clobber
+# each other); `docker compose run --rm <service> ...` still runs just one.
+#
+# Volumes are listed out per service (rather than shared via a YAML anchor) because
+# each needs its own results/<distro> mount - anchors merge maps, not list items, so
+# there's no clean way to splice "the 4 shared mounts" into a per-service list that
+# also needs one extra, service-specific entry.
+
+services:
+  # AlmaLinux 9 (rpm, Centreon 25.10 line) - default/reference distrib.
+  robot-tests:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.el9
+    volumes:
+      # Reflect local edits to the robot suites/config without rebuilding the image.
+      # (The lua library baked into /usr/share/lua at build time is not affected by
+      # this mount; rebuild the image if you change modules/centreon-stream-connectors-lib.)
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/el9:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  robot-tests-el8:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.el8
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/el8:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  # AlmaLinux 10 (rpm, Centreon 26.10 line). The repo was a 404 as of 2026-07-17;
+  # confirmed back online (rpm-standard and rpm-plugins both 200) on 2026-08-20.
+  robot-tests-el10:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.el10
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/el10:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  # Debian (deb). bullseye/jammy/noble track Centreon's 24.04/24.10 line, bookworm
+  # tracks 25.10 - see README_EN.md/README_FR.md for why that changes the engine config.
+  robot-tests-bullseye:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.bullseye
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/bullseye:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  robot-tests-bookworm:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.bookworm
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/bookworm:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  # Debian 13 (trixie, Centreon 26.10 line) - see the robot-tests-el10 comment above,
+  # same repo-availability history.
+  robot-tests-trixie:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.trixie
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/trixie:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  # Ubuntu (deb, Centreon 24.04/24.10 line).
+  robot-tests-jammy:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.jammy
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/jammy:/opt/centreon-stream-connector-scripts/tests/robot/results
+
+  robot-tests-noble:
+    privileged: false
+    build:
+      context: ../..
+      dockerfile: tests/robot/docker/Dockerfile.noble
+    volumes:
+      - ../../tests/robot/config:/opt/centreon-stream-connector-scripts/tests/robot/config
+      - ../../tests/robot/connectors:/opt/centreon-stream-connector-scripts/tests/robot/connectors
+      - ../../tests/robot/resources:/opt/centreon-stream-connector-scripts/tests/robot/resources
+      - ../../centreon-certified:/opt/centreon-stream-connector-scripts/centreon-certified
+      - ../../tests/robot/results/noble:/opt/centreon-stream-connector-scripts/tests/robot/results

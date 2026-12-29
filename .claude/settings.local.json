@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(open -a Docker)",
+      "Bash(docker compose *)",
+      "Bash(git add *)",
+      "Bash(xargs -I{} sh -c 'echo \"=== {} ===\"; cat {}')",
+      "Bash(docker rmi *)",
+      "Bash(git commit -m ' *)",
+      "Bash(sed -i.bak 's/process_performance_data=0/process_performance_data=1/' config/engine/centengine.cfg)",
+      "Bash(rm config/engine/centengine.cfg.bak)",
+      "Bash(git ls-tree *)"
+    ]
+  }
+}
