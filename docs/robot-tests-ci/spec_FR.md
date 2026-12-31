@@ -2,7 +2,7 @@
 
 Tests fonctionnels Robot Framework des stream connectors et intégration dans la CI GitHub Actions.
 
-- Version de la spec : v4.2
+- Version de la spec : v4.3
 - Date : 2026-12-31
 - Branche de ce document : `add-robot-tests` (fork uniquement) ; branches de code : une par lot (section 10)
 
@@ -39,15 +39,18 @@ Décisions prises par l'utilisatrice :
 - Images construites dans chaque job avec un cache de couches Docker, sauf en nightly (sans cache).
 - En local, la source par défaut du code testé est le checkout du dépôt.
 - Le développement est livré en sept lots (section 10), chacun développé, relu, validé et commité séparément.
-- Rien n'est poussé sur les dépôts Centreon pendant le développement. Les vérifications CI avant la fusion se font en
-  local ou sur le fork `sdepassio/centreon-stream-connector-scripts`. GitHub Actions est activé sur le fork pour LOT-6
-  uniquement : déclenchements manuels de `stream-connectors-ci.yml` sur la branche de LOT-6, et deux pull requests
-  ouvertes sur le fork lui-même, fermées sans fusion (section 10). Rien n'est poussé sur le `develop` du fork. Les
-  vérifications qui demandent le dépôt Centreon (secrets de packaging, branche par défaut) sont faites par
-  l'utilisatrice après la fusion.
+- Le travail se fait uniquement sur le fork `sdepassio/centreon-stream-connector-scripts`. Rien n'est poussé sur le
+  dépôt officiel Centreon et aucune pull request n'y est ouverte. Le livrable est l'ensemble des branches de lots
+  `robot-tests/lot-<n>` sur le fork (section 10). Une éventuelle intégration dans le dépôt Centreon est hors de ce
+  travail (section 3).
+- Les vérifications CI se font en local ou sur le fork. GitHub Actions est activé sur le fork pour LOT-6 uniquement :
+  déclenchements manuels de `stream-connectors-ci.yml` sur la branche de LOT-6, et deux pull requests ouvertes sur le
+  fork lui-même, basées sur la branche de LOT-6 et fermées sans fusion (section 10). Rien n'est poussé sur le
+  `develop` du fork. Les vérifications qui demandent le dépôt Centreon (secrets de packaging, branche par défaut) sont
+  hors de ce travail (section 3).
 - Chaque lot est développé et commité sur sa propre branche, créée depuis la branche du lot précédent (section 10).
-  Les documents de travail (`docs/robot-tests-ci/`, `.claude/`) restent sur la branche `add-robot-tests` du fork et ne
-  vont jamais sur le dépôt Centreon : la pull request finale ne contient ni `.claude/` ni `docs/robot-tests-ci/`.
+  Les documents de travail (`docs/robot-tests-ci/`, `.claude/`) restent sur la branche `add-robot-tests` du fork ; les
+  branches de lots ne contiennent ni `.claude/` ni `docs/robot-tests-ci/`.
 
 Comment les paquets sont construits et partagés aujourd'hui (faits tirés du dépôt, utilisés par cette spec) :
 
@@ -119,6 +122,15 @@ pull requests et les paquets publiés chaque nuit, et permet d'ajouter d'autres 
   scannées par `stream-connectors-ci.yml`).
 - Des canaux de notification supplémentaires pour les échecs du nightly.
 - Les modifications du `README.md` racine ou de `CONTRIBUTE.md`.
+- Tout push ou toute pull request vers le dépôt officiel Centreon, et l'intégration des branches de lots dans ce
+  dépôt.
+- Les vérifications qui ne peuvent tourner que sur le dépôt Centreon (secrets de packaging, branche par défaut), à
+  faire si et quand le code est intégré dans Centreon : l'exécution complète d'AC-15 (première pull request dans le
+  périmètre robot), la partie d'AC-16 qui suit les jobs de packaging (déclenchement manuel), AC-18 (push dans
+  `develop`), le cache de couches de REQ-26b, l'exécution réelle de LOT-5 (premier nightly de `robot-tests.yml`,
+  AC-19) et l'observation d'une livraison inchangée (REQ-31). Elles restent dans cette spécification comme les
+  vérifications à faire à ce moment-là ; dans ce travail, elles ne sont couvertes que par la revue et par les
+  vérifications sur le fork (sections 8 à 10).
 
 ## 4. Exigences
 
@@ -538,8 +550,9 @@ principale sauf mention contraire.
   distributions, `delivered_connectors` de `stream-connectors` vaut `[]`, les jobs `test-packages` existants de
   `splunk` utilisent la bibliothèque publiée (pas de `lib_cache_key`), cinq jobs `robot-tests` restaurent les paquets
   depuis le cache avec les clés de REQ-26b, exécutent la suite avec le canal `stable`, et chacun envoie un artefact
-  nommé d'après sa distribution, même en cas d'échec. `robot-status` rapporte le résultat. (Vérifié après la fusion
-  par l'utilisatrice, sur la première pull request du dépôt Centreon ; voir section 9.)
+  nommé d'après sa distribution, même en cas d'échec. `robot-status` rapporte le résultat. (Hors de ce travail :
+  vérifié si et quand le code est intégré dans Centreon, sur sa première pull request dans le périmètre robot ; dans
+  ce travail, couvert par la relecture de LOT-6 et par la pull request A sur le fork ; voir sections 3 et 9.)
 - **AC-16** (REQ-29, REQ-31)
   Étant donné un déclenchement manuel de `stream-connectors-ci.yml` avec `build_lib=false`,
   quand il s'exécute,
@@ -547,22 +560,23 @@ principale sauf mention contraire.
   `use_local_lib` vaut `false` (les jobs `test-packages` existants ne reçoivent pas de `lib_cache_key`),
   `stream-connectors-lib-delivery` est ignoré, et les connecteurs livrés sont les mêmes qu'avant la modification :
   avec `build_connectors=true`, ceux de `delivered_connectors` ; avec `build_connectors=false`, aucun
-  (`stream-connectors-delivery` est ignoré). (Avant la fusion, les deux déclenchements sont lancés sur le fork, sur la
+  (`stream-connectors-delivery` est ignoré). (Dans ce travail, les deux déclenchements sont lancés sur le fork, sur la
   branche de LOT-6, jusqu'aux jobs de packaging, qui y échouent faute de secrets ; la partie qui suit les jobs de
-  packaging est vérifiée après la fusion par l'utilisatrice, sur le dépôt Centreon ; voir section 10, LOT-6.)
+  packaging est hors de ce travail, à vérifier si et quand le code est intégré dans Centreon ; voir sections 3 et 10,
+  LOT-6.)
 - **AC-17** (REQ-29)
   Étant donné une pull request qui ne modifie qu'un fichier d'un autre connecteur (par exemple sous
   `centreon-certified/kafka/`),
   quand `stream-connectors-ci.yml` s'exécute,
   alors `robot` vaut `false`, `robot-tests` est ignoré, `robot-status` réussit, et les autres jobs s'exécutent comme
   aujourd'hui (la bibliothèque n'est pas construite, `splunk` ne fait pas partie des connecteurs construits). (Vérifié
-  avant la fusion avec la pull request B sur le fork ; voir section 10, LOT-6.)
+  avec la pull request B sur le fork ; voir section 10, LOT-6.)
 - **AC-18** (REQ-29, REQ-31)
   Étant donné un push sur `develop`,
   quand `stream-connectors-ci.yml` s'exécute,
   alors `robot` vaut `false`, aucun job robot ne s'exécute, et les connecteurs construits et livrés sont les mêmes
-  qu'avant la modification. (Vérifié après la fusion par l'utilisatrice, sur le push de fusion dans `develop` du dépôt
-  Centreon.)
+  qu'avant la modification. (Hors de ce travail : vérifié si et quand le code est intégré dans Centreon, sur un push
+  dans son `develop` ; dans ce travail, couvert par le tableau de relecture de LOT-6 ; voir section 3.)
 - **AC-19** (REQ-25a, REQ-26a, REQ-27, REQ-28a)
   Étant donné `robot-tests.yml` à la fin de LOT-5, vérifié en local (revue, `actionlint`, `yamllint`),
   alors il contient un déclencheur `schedule` `0 2 * * *` et un déclencheur `workflow_dispatch`, un job par
@@ -574,7 +588,7 @@ principale sauf mention contraire.
   groupe de concurrence dont l'expression diffère pour deux déclenchements manuels sur la même branche (par exemple
   elle contient `github.run_id` sous `workflow_dispatch`), afin qu'ils ne s'annulent pas. En option, la ligne de
   commande d'un job est lancée en local. L'exécution réelle (premier nightly) est
-  vérifiée après la fusion par l'utilisatrice.
+  hors de ce travail (section 3).
 - **AC-20** (REQ-14, REQ-15)
   Étant donné deux modifications locales, non commitées, de `EventQueue:format_event_service`, appliquées l'une après
   l'autre : (a) retrait du champ `output`, (b) retrait du champ `service_description`,
@@ -594,7 +608,8 @@ principale sauf mention contraire.
   fichier listé par `git diff --name-only robot-tests/lot-4` est sous `tests/robot/` ou est
   `.github/workflows/robot-tests.yml`.
 - **AC-21c** (REQ-1, REQ-28a, REQ-29, REQ-30, REQ-31)
-  Étant donné la branche de LOT-6, `robot-tests/lot-6`, à la fin du lot (elle contient les commits des sept lots),
+  Étant donné la branche de LOT-6, `robot-tests/lot-6`, sur le fork à la fin du lot (elle contient les commits des
+  sept lots),
   alors `actionlint` et `yamllint` réussissent, `git diff --diff-filter=M --name-only develop` liste exactement
   `.github/workflows/stream-connectors-ci.yml` et `.github/workflows/stream-connectors.yml`, et
   `git diff --name-only develop` ne liste que des fichiers sous `tests/robot/` et `.github/workflows/` (aucun sous
@@ -739,16 +754,19 @@ Signalés explicitement :
 - **Régression de la CI principale** (`stream-connectors-ci.yml`, `stream-connectors.yml`) : une mauvaise condition
   pourrait sauter une construction, trop construire, changer la bibliothèque utilisée par les tests existants, ou
   livrer un paquet qui ne devrait pas l'être. Atténuation : REQ-29 à REQ-31, AC-15 à AC-18, et le tableau des
-  conditions des jobs par déclencheur, obligatoire dans la relecture du code de LOT-6. Avant la fusion, REQ-31 (aucun
-  changement de la livraison) n'est vérifiée que par cette revue : aucune livraison n'est observable sur le fork. AC-15
-  et AC-16 sont entièrement vérifiés après la fusion par l'utilisatrice.
+  conditions des jobs par déclencheur, obligatoire dans la relecture du code de LOT-6. Dans ce travail, REQ-31 (aucun
+  changement de la livraison) n'est vérifiée que par cette revue : aucune livraison n'est observable sur le fork.
+  AC-15, la partie d'AC-16 qui suit les jobs de packaging, AC-18, le cache de couches de REQ-26b et l'exécution réelle
+  de LOT-5 ne sont couverts que par la revue et par les vérifications sur le fork : ils ne sont exécutés réellement
+  que si et quand le code est intégré dans Centreon, hors de ce travail (section 3). D'ici là, une régression de la CI
+  principale que la revue et les vérifications sur le fork ne peuvent pas montrer reste possible.
 - **Effet sur `ci-status`** : les jobs robot ne sont pas dans ses `needs`, mais les jobs de packaging et
   `test-packages` forcés par `robot` y sont. Une PR qui ne modifie que `tests/robot/` peut faire passer `ci-status` au
   rouge si le packaging forcé de la bibliothèque ou du pilote échoue.
 - **PR de forks** : les jobs de packaging ont besoin de secrets que les PR de forks ne reçoivent pas. Sur une PR de
   fork dans le périmètre robot, le packaging échoue, `robot-tests` est ignoré et `robot-status` est rouge, avec le
-  message « packaging job failed » (même échec que les jobs de packaging existants). La pull request qui ajoute le
-  harness vient du fork : c'est donc son statut attendu.
+  message « packaging job failed » (même échec que les jobs de packaging existants). C'est aussi le statut
+  attendu des pull requests ouvertes sur le fork pour LOT-6.
 - **Échecs de packaging sans rapport** : `stream-connectors` englobe les tests de chaque connecteur construit. Un échec
   de `test-packages` sur un autre connecteur fait ignorer les tests robot ; `robot-status` le dit alors explicitement
   (REQ-29).
@@ -797,14 +815,15 @@ Signalés explicitement :
   4. exécution en ordre aléatoire (AC-11) ;
   5. stabilité : trois exécutions vertes consécutives par distribution, en local ou en CI, avant d'activer les jobs
      robot sur les PR ;
-  6. CI, avant la fusion : `actionlint` et `yamllint` ; vérification locale de `robot-tests.yml` (AC-19) ; pour LOT-6,
+  6. CI, dans ce travail : `actionlint` et `yamllint` ; vérification locale de `robot-tests.yml` (AC-19) ; pour LOT-6,
      le tableau des conditions des jobs par déclencheur dans la relecture du code, AC-21c et, sur le fork (GitHub
      Actions activé pour LOT-6 uniquement), les deux cas de déclenchement manuel d'AC-16 et les deux pull requests A
      (dans le périmètre) et B (hors périmètre, AC-17) décrites à la section 10, LOT-6 : sorties de `detect-changes`
      des deux workflows, graphe de jobs et message de `robot-status` ;
-  7. CI, après la fusion, par l'utilisatrice : AC-15 sur la première pull request du dépôt Centreon, AC-16 sur un
-     déclenchement manuel sur ce dépôt, AC-18 sur le push de fusion dans `develop`, et l'exécution réelle d'AC-19 au
-     premier nightly.
+  7. CI, hors de ce travail, à faire si et quand le code est intégré dans Centreon (section 3) : AC-15 sur une
+     première pull request dans le périmètre robot sur ce dépôt, la partie d'AC-16 qui suit les jobs de packaging sur
+     un déclenchement manuel sur ce dépôt, AC-18 sur un push dans `develop`, le cache de couches de REQ-26b, et
+     l'exécution réelle d'AC-19 au premier nightly. Dans ce travail, ces points ne sont couverts que par le point 6.
 - Les tests existants (`tests/packaging/`, `test-packages`) sont inchangés et doivent continuer de réussir.
 - Chaque lot de la section 10 est validé seul avec ses AC, et réexécute en non-régression les AC des lots précédents
   exécutables à ce stade.
@@ -831,8 +850,10 @@ Règles :
 - Seul LOT-6 modifie des fichiers qui existent sur `develop` (workflows CI partagés).
 - Les branches de lots ne contiennent que le harness (`tests/robot/`), les workflows CI de REQ-1 et les fichiers README
   du harness, jamais `.claude/` ni `docs/`. Les documents de travail (`docs/robot-tests-ci/`, `.claude/`) restent sur
-  la branche `add-robot-tests` du fork et ne vont jamais sur le dépôt Centreon ; la pull request finale ne contient ni
-  `.claude/` ni `docs/robot-tests-ci/` (manière de proposer les lots à Centreon : Q-3).
+  la branche `add-robot-tests` du fork.
+- Le livrable est l'ensemble des branches de lots sur le fork (décision de l'utilisatrice, `STATUS.md`). Rien n'est
+  poussé sur le dépôt officiel Centreon et aucune pull request n'y est ouverte ; une éventuelle intégration dans
+  Centreon est hors de ce travail (section 3).
 - Les constats de revue du premier développement, d'un seul bloc, acceptés par l'utilisatrice font partie des
   exigences du lot qui crée le code concerné : REQ-5c (LOT-1b), `check_reaper_interval` dans REQ-6 (LOT-1a), le message
   de paquet manquant de REQ-24c (LOT-4), les points README de REQ-32d (LOT-4), REQ-32e (LOT-5) et REQ-32g (LOT-1b), la
@@ -967,7 +988,7 @@ Total : 55 REQ et 35 AC, chacun dans exactement un lot.
 - **Vérification** : en local uniquement (décision de l'utilisatrice, `STATUS.md`) : revue, `actionlint`, `yamllint`,
   et éventuellement la ligne de commande d'un job lancée en local (aucun outil n'est installé sans l'accord de
   l'utilisatrice). GitHub Actions n'est pas utilisé pour LOT-5 et rien n'est poussé sur le `develop` du fork.
-  L'exécution réelle est vérifiée après la fusion par l'utilisatrice (premier nightly). La vérification de stabilité
+  L'exécution réelle (premier nightly) est hors de ce travail (section 3). La vérification de stabilité
   de la section 9 (point 5) est menée pendant ce lot, en local, avant LOT-6.
 
 ### LOT-6 — Branchement sur les pull requests
@@ -990,12 +1011,12 @@ Total : 55 REQ et 35 AC, chacun dans exactement un lot.
   l'exécution, job de statut et ses messages, effet sur `ci-status`, PR de forks) ; la section « ajout d'un
   connecteur » liste les étapes CI.
 - **Vérification** :
-  - avant la fusion : `actionlint`, `yamllint`, AC-21c, et, obligatoire dans la relecture du code, un tableau des
-    conditions et expressions de chaque job modifié ou nouveau (`stream-connectors-lib`, `stream-connectors` avec
-    `use_local_lib` et `extra_connectors`, `stream-connectors-delivery`, `robot-tests`, `robot-status`) pour chaque
+  - revue et vérifications locales : `actionlint`, `yamllint`, AC-21c, et, obligatoire dans la relecture du code, un
+    tableau des conditions et expressions de chaque job modifié ou nouveau (`stream-connectors-lib`, `stream-connectors`
+    avec `use_local_lib` et `extra_connectors`, `stream-connectors-delivery`, `robot-tests`, `robot-status`) pour chaque
     déclencheur (`pull_request` dans le périmètre, `pull_request` hors périmètre, `push` sur une branche et sur un tag,
-    `workflow_dispatch` avec et sans `build_lib` et `build_connectors`). REQ-31 n'est vérifiée que par cette revue
-    avant la fusion ;
+    `workflow_dispatch` avec et sans `build_lib` et `build_connectors`). REQ-31 n'est vérifiée que par cette revue dans
+    ce travail ;
   - sur le fork `sdepassio/centreon-stream-connector-scripts`, avec GitHub Actions activé pour ce lot uniquement
     (décision de l'utilisatrice, `STATUS.md`). La branche poussée sur le fork est la branche de LOT-6,
     `robot-tests/lot-6` (la branche d'AC-21c, sans `.claude/` ni `docs/`), jamais `add-robot-tests`. Chaque push et
@@ -1009,10 +1030,10 @@ Total : 55 REQ et 35 AC, chacun dans exactement un lot.
       `stream-connectors` qui s'exécute malgré l'échec du build forcé de la bibliothèque (REQ-29), et le message de
       `robot-status` `robot tests skipped: a packaging job failed` ;
     - pull request A, dans le périmètre : tête = une branche jetable créée depuis la branche de LOT-6, avec un commit
-      qui ne modifie qu'un fichier sous `tests/robot/` ; base = la branche de LOT-6 poussée sur le fork. Attendu :
-      `robot` à true, `lib` à false, `connectors` avec `splunk` (via `extra_connectors`), `delivered_connectors` =
-      `[]`, `published_packages` inchangé, graphe de jobs, et le message de `robot-status`
-      `robot tests skipped: a packaging job failed` ;
+      qui ne modifie qu'un fichier sous `tests/robot/` ; base = la branche de LOT-6 poussée sur le fork (décision de
+      l'utilisatrice, `STATUS.md`). Attendu : `robot` à true, `lib` à false, `connectors` avec `splunk` (via
+      `extra_connectors`), `delivered_connectors` = `[]`, `published_packages` inchangé, graphe de jobs, et le message
+      de `robot-status` `robot tests skipped: a packaging job failed` ;
     - pull request B, hors périmètre (AC-17) : tête = une branche jetable créée depuis la branche de LOT-6, avec un
       commit qui ne modifie qu'un fichier sous `centreon-certified/kafka/` ; base = la branche de LOT-6. Attendu :
       AC-17 (`robot` à false, `robot-tests` ignoré, `robot-status` en succès, bibliothèque non construite, `splunk`
@@ -1020,26 +1041,15 @@ Total : 55 REQ et 35 AC, chacun dans exactement un lot.
     - les deux pull requests sont fermées sans fusion, et leurs branches jetables supprimées du fork. Leur base est la
       branche de LOT-6, pas le `develop` du fork : par rapport à `develop`, le diff de toute pull request contiendrait
       aussi les modifications des lots (`tests/robot/**` et `stream-connectors.yml`, qui correspondent aux filtres
-      `robot` et `ci`), et ni le cas hors périmètre ni le cas « `tests/robot/` seul » ne seraient observables (voir
-      Q-2) ;
-  - après la fusion, par l'utilisatrice : AC-15 (première pull request sur le dépôt Centreon), AC-16 (déclenchement
-    manuel sur ce dépôt), y compris le cache de couches de REQ-26b, visible dans le log de construction de l'image, et
-    AC-18 (push de fusion dans `develop`).
+      `robot` et `ci`), et ni le cas hors périmètre ni le cas « `tests/robot/` seul » ne seraient observables ;
+  - hors de ce travail, si et quand le code est intégré dans Centreon (section 3) : AC-15 (première pull request dans
+    le périmètre robot sur ce dépôt), la partie d'AC-16 qui suit les jobs de packaging (déclenchement manuel sur ce
+    dépôt), y compris le cache de couches de REQ-26b, visible dans le log de construction de l'image, et AC-18 (push
+    dans `develop`).
 
 ## 11. Questions ouvertes
 
-- **Q-2** Base des deux pull requests sur le fork (LOT-6). La décision du 2026-12-31 (C-39) désigne le `develop` du
-  fork comme base. Avec cette base, le diff de chaque pull request contient aussi toutes les modifications des lots,
-  qui correspondent au filtre `robot` (`tests/robot/**`) et à l'ancre `ci` (`stream-connectors.yml`) : la pull request
-  B aurait `robot` à true et ne pourrait pas montrer AC-17. Proposition : baser les deux pull requests sur la branche
-  de LOT-6 poussée sur le fork (ce sont toujours des pull requests sur le fork lui-même, fermées sans fusion, sans
-  push sur son `develop`). La section 10 est rédigée avec cette proposition. Sinon, AC-17 est vérifié après la fusion
-  par l'utilisatrice, sur la première pull request hors du périmètre robot.
-- **Q-3** Manière de proposer les lots au dépôt Centreon : une seule pull request depuis `robot-tests/lot-6`, qui
-  contient les sept lots, ou une pull request par branche de lot (empilées, chacune basée sur la précédente) ?
-  Proposition : une pull request par lot, ouverte dans l'ordre une fois la précédente fusionnée, pour que les
-  relecteurs Centreon aient eux aussi des incréments relisibles ; AC-21c s'applique alors à `robot-tests/lot-6`, et
-  les vérifications de LOT-6 sur le fork sont inchangées.
+Aucune.
 
 ## 12. Historique des modifications
 
@@ -1220,3 +1230,15 @@ Total : 55 REQ et 35 AC, chacun dans exactement un lot.
     la « branche reconstruite depuis `develop` » disparaît. Nouvelle Q-3 sur la manière de proposer les lots à
     Centreon.
   - 55 REQ, 35 AC, 2 questions ouvertes (Q-2, Q-3).
+- **v4.3 — 2026-12-31** : intègre les réponses de l'utilisatrice du 2026-12-31 à Q-2 et Q-3 de la v4.2
+  (`STATUS.md`). Aucun changement des exigences ni des conditions d'acceptation elles-mêmes.
+  - Q-2 close : les deux pull requests sur le fork ont pour base `robot-tests/lot-6`, comme déjà rédigé au §10 LOT-6.
+  - Q-3 close : aucun push ni aucune pull request vers le dépôt officiel Centreon ; le travail se fait uniquement sur
+    le fork et le livrable est l'ensemble des branches de lots `robot-tests/lot-<n>` sur le fork. Une éventuelle
+    intégration dans Centreon est hors périmètre. Les vérifications prévues « après la fusion, par l'utilisatrice »
+    (AC-15, la partie d'AC-16 qui suit les jobs de packaging, AC-18, le cache de couches de REQ-26b, l'exécution
+    réelle de LOT-5 / AC-19, l'observation de REQ-31) sont conservées, comme vérifications hors de ce travail à faire
+    si et quand le code est intégré dans Centreon. Modifiés : en-tête, §1, §3 (hors périmètre), AC-15, AC-16, AC-17,
+    AC-18, AC-19, AC-21c (la branche de LOT-6 sur le fork), §8 (régression de la CI principale, PR de forks), §9
+    points 6 et 7, règles du §10, LOT-5 et LOT-6, §11.
+  - 55 REQ, 35 AC, aucune question ouverte.

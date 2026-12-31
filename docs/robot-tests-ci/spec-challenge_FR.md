@@ -1,11 +1,69 @@
 # Challenge de spécification — robot-tests-ci
 
-- Spec relue : v4.1 (`spec_EN.md`, `spec_FR.md`, 2026-12-31)
-- Itération : 5 (ciblée : C-32 à C-38, constats V2 réintégrés, décisions de l'utilisatrice, plan de livraison)
-- **Verdict : À REVOIR**
-- Décompte : 0 bloquant, 1 majeur, 3 mineurs
+- Spec relue : v4.3 (`spec_EN.md`, `spec_FR.md`, 2026-12-31 ; v4.2 commitée en 6569786, v4.3 non commitée)
+- Itération : 6 (ciblée : C-39 à C-42, une branche par lot, travail sur le fork uniquement, plan de livraison)
+- **Verdict : APPROUVÉ**
+- Décompte : 0 bloquant, 0 majeur, 3 mineurs
 
-## Itération 5
+## Itération 6
+
+### Statut des constats de l'itération 5
+
+| ID   | Statut | Commentaire                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-39 | résolu | Le §1 consigne la décision (Actions sur le fork pour LOT-6 uniquement), Q-1 a disparu, LOT-5 dit « GitHub Actions n'est pas utilisé ». Le §10 LOT-6 liste les deux déclenchements manuels d'AC-16 (`build_lib=false`, `build_connectors` à true et à false) avec les sorties attendues de `detect-changes`, le graphe de jobs, `stream-connectors` qui tourne malgré l'échec du build de la bibliothèque et le message de `robot-status`, et dit que la livraison n'est pas une observation discriminante sur le fork. PR A (dans le périmètre) et PR B (hors périmètre, AC-17) ont pour base `robot-tests/lot-6`, comme décidé sur Q-2 v4.2, sont fermées sans fusion, branches jetables supprimées. Vérifié : `on.pull_request` de `stream-connectors-ci.yml` n'a pas de filtre de branche, donc une pull request basée sur `robot-tests/lot-6` déclenche bien le workflow. |
+| C-40 | résolu | AC-22 place la copie en `centreon-certified/splunk/<autre nom>.lua`, chemin accepté par REQ-5c.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| C-41 | résolu | AC-19 vérifie les conventions de REQ-28a, dont une expression de concurrence différente pour deux déclenchements manuels sur la même branche, et cite REQ-28a.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| C-42 | résolu | La branche poussée sur le fork est `robot-tests/lot-6` (celle d'AC-21c, sans `.claude/` ni `docs/`), jamais `add-robot-tests` ; chaque push et chaque pull request est confirmé par l'utilisatrice.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+### Décisions de l'utilisatrice
+
+- **Une branche par lot** : les règles du §10 nomment `robot-tests/lot-<n>`, chacune créée depuis la branche du lot
+  précédent (`robot-tests/lot-1a` depuis `develop`), jamais `.claude/` ni `docs/`, relecture sur
+  `git diff <lot précédent>...<lot>`. AC-21a (LOT-1a, rejoué sur LOT-1b à LOT-4) liste les fichiers du lot par rapport
+  à la branche du lot précédent, tous sous `tests/robot/` ; AC-21b (LOT-5) autorise en plus `robot-tests.yml` ;
+  AC-21c (LOT-6) vérifie le diff cumulé par rapport à `develop` (exactement les deux workflows partagés modifiés, rien
+  sous `.claude/`, `docs/`, `modules/`, `centreon-certified/`, `packaging/`). Cohérent. Dans le dépôt, `develop`,
+  `origin/develop`, `sdepassio/develop` et `robot-tests/lot-1a` sont tous à `be9d6bf` aujourd'hui ; voir C-43 si
+  `develop` avance.
+- **Aucun push ni PR sur centreon, fork uniquement** : le §1, le §3 (hors périmètre), les règles du §10 et le §11 le
+  disent ; Q-3 est close. Les anciennes vérifications « après la fusion, par l'utilisatrice » (AC-15 complet, AC-16
+  après les jobs de packaging, AC-18, cache de couches de REQ-26b, exécution réelle de LOT-5/AC-19, livraison
+  inchangée de REQ-31) sont conservées comme vérifications hors périmètre « si et quand le code est intégré dans
+  Centreon », listées au §3, au §9 point 7 et au §10 LOT-6, et le risque résiduel est écrit au §8 (« une régression de
+  la CI principale que la revue et les vérifications sur le fork ne peuvent pas montrer reste possible »). Une recherche
+  de « merge », « final pull request », « Centreon repository » (EN) et « fusion », « PR finale », « dépôt Centreon »
+  (FR) hors changelog ne trouve aucun reste qui suppose un push ou une pull request vers centreon. Le paragraphe
+  « PR de forks » du §8 décrit le comportement sur les pull requests de forks, qui vaut aussi pour PR A et PR B :
+  correct.
+
+### Traçabilité, lots et EN/FR
+
+- 55 REQ et 35 AC définis dans chaque fichier ; le tableau du §10 contient chacun exactement une fois (« AC-3 à AC-9 »
+  développé), vérifié par script sur les deux fichiers. EN et FR contiennent la même séquence de références
+  `REQ`/`AC`/`LOT`/`Q`/`C` (`diff` vide) et les mêmes noms `robot-tests/lot-*`. Le diff FR v4.2→v4.3 suit le diff EN.
+- La v4.3 ne touche ni au §4 (exigences) ni au tableau du §10 : `git diff 6569786` ne montre que l'en-tête, le §1, le
+  §3, AC-15 à AC-19, AC-21c, le §8, le §9, les règles/LOT-5/LOT-6 du §10, le §11 et le changelog. Les changements de
+  la v4.2 sont ceux de son changelog (C-39 à C-42, branches par lot) et suivent les propositions de l'itération 5.
+  Aucun autre changement de fond.
+- Lots inchangés depuis l'itération 5 : chacun testable seul, tailles plausibles (LOT-1a ~330, LOT-1b ~250, LOT-2
+  ~300, LOT-3 ~150, LOT-4 ~170, LOT-5 ~90, LOT-6 ~130 dont ~80 dans les workflows partagés).
+
+### Constats
+
+| ID   | Sévérité | Emplacement                                                            | Constat                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Proposition                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---- | -------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-43 | mineur   | AC-21a, AC-21b, AC-21c                                                 | Les vérifications utilisent `git diff --diff-filter=M --name-only develop` (deux points : sommet de `develop` comparé à la copie de travail). Le `develop` local suit `origin` = `centreon/centreon-stream-connector-scripts`. S'il est mis à jour pendant le travail (plusieurs lots, plusieurs jours), les fichiers modifiés en amont apparaissent comme modifiés (changements inversés) : AC-21a/b ne seraient plus vides et AC-21c listerait plus que les deux workflows, pour une raison sans rapport avec le lot. La règle de relecture utilise trois points (`<précédent>...<lot>`), les AC deux. | Comparer avec la base de fusion : `git diff --diff-filter=M --name-only develop...HEAD` (et `git diff --name-only develop...HEAD` dans AC-21c), ou nommer le commit de base (`be9d6bf`, départ de `robot-tests/lot-1a`). En option, utiliser la même forme à trois points pour les « fichiers du lot » (`<lot précédent>...HEAD`) et dire que la vérification porte sur le lot commité (copie de travail propre). |
+| C-44 | mineur   | Règle du §10 « chaque AC ... que sa validation vérifie », AC-15, AC-18 | AC-15 et AC-18 sont affectés à LOT-6, mais aucun des deux ne peut être exécuté dans ce travail (hors périmètre, §3) ; il en va de même pour une partie d'AC-16 et pour le cache de couches de REQ-26b. La règle dit que la validation du lot vérifie chacun de ses AC : le rapport de validation de LOT-6 n'a donc pas de statut défini pour eux, et un testeur pourrait bloquer LOT-6 ou les déclarer en échec.                                                                                                                                                                                         | Dans la règle du §10 (ou dans la vérification de LOT-6), ajouter l'exception : AC-15, AC-18 et la partie d'AC-16 qui suit les jobs de packaging sont rapportés dans la validation de LOT-6 comme « hors de ce travail, couverts par le tableau de relecture et la PR A / les déclenchements », et LOT-6 est validé sans eux.                                                                                      |
+| C-45 | mineur   | §1, règles du §10, LOT-6                                               | Le livrable est « l'ensemble des branches de lots `robot-tests/lot-<n>` sur le fork », mais seul le push de `robot-tests/lot-6` est décrit (LOT-6). Rien ne dit quand `robot-tests/lot-1a` à `robot-tests/lot-5` sont poussées sur le fork (après la validation de chaque lot, ou toutes à la fin), ni que chaque push est confirmé par l'utilisatrice. Les pousser ne déclenche aucun workflow (`push` seulement sur `develop`, `master` et les tags de release ; `schedule` et `workflow_dispatch` de `robot-tests.yml` demandent la branche par défaut).                                              | Dans les règles du §10 : chaque branche de lot est poussée sur le fork une fois le lot validé et commité, avec la confirmation de l'utilisatrice à ce moment-là ; cela ne déclenche aucun workflow (raison ci-dessus). Ou dire que seule `robot-tests/lot-6` est poussée si c'est l'intention, et corriger le §1 en conséquence.                                                                                  |
+
+### Questions à remonter à l'utilisatrice
+
+Aucune. C-43 à C-45 peuvent être intégrés par le rédacteur sans nouveau tour de challenge. Note pour le coordinateur
+(pas un constat de spec) : les sections « Points ouverts » et « Pour reprendre » de `STATUS.md` sont périmées (elles
+parlent encore d'AC-18/AC-19 « après fusion » et des étapes de reprise de la phase 3).
+
+## Itération 5 (spec v4.1, historique)
 
 ### Statut des constats de l'itération 4
 

@@ -1,11 +1,66 @@
 # Spec challenge — robot-tests-ci
 
-- Spec reviewed: v4.1 (`spec_EN.md`, `spec_FR.md`, 2026-12-31)
-- Iteration: 5 (targeted: C-32 to C-38, reintegrated V2 findings, user decisions, delivery plan)
-- **Verdict: CHANGES REQUESTED**
-- Count: 0 blocking, 1 major, 3 minor
+- Spec reviewed: v4.3 (`spec_EN.md`, `spec_FR.md`, 2026-12-31; v4.2 committed in 6569786, v4.3 not committed)
+- Iteration: 6 (targeted: C-39 to C-42, one branch per lot, work on the fork only, delivery plan)
+- **Verdict: APPROVED**
+- Count: 0 blocking, 0 major, 3 minor
 
-## Iteration 5
+## Iteration 6
+
+### Status of the iteration 5 findings
+
+| ID   | Status   | Comment                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-39 | resolved | §1 records the decision (Actions on the fork for LOT-6 only), Q-1 is gone, LOT-5 says "GitHub Actions is not used". §10 LOT-6 lists the two manual dispatches of AC-16 (`build_lib=false`, `build_connectors` true and false) with the expected `detect-changes` outputs, job graph, `stream-connectors` running despite the failed library build and the `robot-status` message, and says delivery is not a discriminating observation on the fork. PR A (in scope) and PR B (out of scope, AC-17) are based on `robot-tests/lot-6` as decided on Q-2 v4.2, closed without merge, throwaway branches deleted. Checked: `on.pull_request` of `stream-connectors-ci.yml` has no branch filter, so a pull request based on `robot-tests/lot-6` does trigger the workflow. |
+| C-40 | resolved | AC-22 places the copy at `centreon-certified/splunk/<other name>.lua`, accepted by REQ-5c.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| C-41 | resolved | AC-19 checks the conventions of REQ-28a, including a concurrency expression that differs for two manual dispatches on the same branch, and cites REQ-28a.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| C-42 | resolved | The branch pushed to the fork is `robot-tests/lot-6` (the AC-21c branch, no `.claude/` nor `docs/`), never `add-robot-tests`; each push and pull request is confirmed by the user.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+### User decisions
+
+- **One branch per lot**: §10 rules name `robot-tests/lot-<n>`, each created from the previous lot branch
+  (`robot-tests/lot-1a` from `develop`), never `.claude/` nor `docs/`, review on
+  `git diff <previous lot>...<lot>`. AC-21a (LOT-1a, rerun on LOT-1b to LOT-4) lists the lot's files against the
+  previous lot branch, all under `tests/robot/`; AC-21b (LOT-5) allows `robot-tests.yml` in addition; AC-21c (LOT-6)
+  checks the cumulated diff against `develop` (exactly the two shared workflows modified, nothing under `.claude/`,
+  `docs/`, `modules/`, `centreon-certified/`, `packaging/`). Consistent. In the repository, `develop`,
+  `origin/develop`, `sdepassio/develop` and `robot-tests/lot-1a` are all at `be9d6bf` today; see C-43 if `develop`
+  moves.
+- **Nothing pushed nor opened on Centreon, fork only**: §1, §3 (out of scope), §10 rules and §11 say so; Q-3 is
+  closed. The former "after the merge, by the user" checks (full AC-15, AC-16 after the packaging jobs, AC-18, layer
+  cache of REQ-26b, real run of LOT-5/AC-19, unchanged delivery of REQ-31) are kept as out-of-scope checks "if and
+  when the code is integrated into Centreon", listed in §3, §9 item 7 and §10 LOT-6, and the residual risk is stated
+  in §8 ("a regression of the main CI that review and the fork checks cannot show stays possible"). A search for
+  "merge", "final pull request" and "Centreon repository" (EN) and "fusion", "PR finale", "dépôt Centreon" (FR)
+  outside the changelog finds no leftover that assumes a push or a pull request to Centreon. The §8 "Fork PRs"
+  paragraph describes the behaviour on fork pull requests, which now also applies to PR A and PR B: correct.
+
+### Traceability, lots and EN/FR
+
+- 55 REQ and 35 AC defined in each file; the §10 table holds each one exactly once ("AC-3 to AC-9" expanded),
+  checked by script on both files. EN and FR hold the same sequence of `REQ`/`AC`/`LOT`/`Q`/`C` references (`diff`
+  empty) and the same `robot-tests/lot-*` names. The FR diff v4.2→v4.3 mirrors the EN one.
+- v4.3 does not touch §4 (requirements) nor the §10 table: `git diff 6569786` only shows the header, §1, §3, AC-15 to
+  AC-19, AC-21c, §8, §9, §10 rules/LOT-5/LOT-6, §11 and the changelog. v4.2 changes are those listed in its changelog
+  (C-39 to C-42, branches per lot) and match the iteration 5 proposals. No other change of substance.
+- Lots unchanged since iteration 5: each one testable on its own, sizes plausible (LOT-1a ~330, LOT-1b ~250, LOT-2
+  ~300, LOT-3 ~150, LOT-4 ~170, LOT-5 ~90, LOT-6 ~130 with ~80 in shared workflows).
+
+### Findings
+
+| ID   | Severity | Location                                                        | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Proposal                                                                                                                                                                                                                                                                                                                                                                |
+| ---- | -------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-43 | minor    | AC-21a, AC-21b, AC-21c                                          | The checks use `git diff --diff-filter=M --name-only develop` (two dots: `develop` tip against the working tree). Local `develop` tracks `origin` = `centreon/centreon-stream-connector-scripts`. If it is updated during the work (several lots, several days), files changed upstream show as modified (reversed changes): AC-21a/b would no longer be empty and AC-21c would list more than the two workflows, for a reason unrelated to the lot. The review rule uses three dots (`<previous>...<lot>`), the AC two. | Compare with the merge base: `git diff --diff-filter=M --name-only develop...HEAD` (and `git diff --name-only develop...HEAD` in AC-21c), or name the base commit (`be9d6bf`, start of `robot-tests/lot-1a`). Optionally use the same three-dot form for "files of the lot" (`<previous lot>...HEAD`) and say the check runs on the committed lot (clean working tree). |
+| C-44 | minor    | §10 rule "each AC ... whose validation checks it", AC-15, AC-18 | AC-15 and AC-18 are assigned to LOT-6, but neither can be run within this work (out of scope, §3); the same holds for part of AC-16 and for the layer cache of REQ-26b. The rule says the lot's validation checks each of its AC, so the LOT-6 validation report has no defined status for them, and a tester could block LOT-6 or report them as failed.                                                                                                                                                                | In the §10 rule (or in LOT-6 verification), add the exception: AC-15, AC-18 and the part of AC-16 after the packaging jobs are reported in the LOT-6 validation as "outside this work, covered by the review table and PR A / the dispatches", and LOT-6 is validated without them.                                                                                     |
+| C-45 | minor    | §1, §10 rules, LOT-6                                            | The deliverable is "the set of lot branches `robot-tests/lot-<n>` on the fork", but only the push of `robot-tests/lot-6` is described (LOT-6). When `robot-tests/lot-1a` to `robot-tests/lot-5` are pushed to the fork is not said (after each lot's validation, or all at the end), nor that each push is confirmed by the user. Pushing them triggers no workflow (`push` only on `develop`, `master` and release tags; `schedule` and `workflow_dispatch` of `robot-tests.yml` need the default branch).              | In the §10 rules: each lot branch is pushed to the fork after the lot is validated and committed, with the user's confirmation at that time; it triggers no workflow (reason above). Or state that only `robot-tests/lot-6` is pushed if that is the intent, and correct §1 accordingly.                                                                                |
+
+### Questions for the user
+
+None. C-43 to C-45 can be applied by the writer without a new challenge round. Note for the coordinator (not a spec
+finding): the "Open points" and "To resume" sections of `STATUS.md` are stale (they still mention AC-18/AC-19 "after
+the merge" and the phase 3 resume steps).
+
+## Iteration 5 (spec v4.1, history)
 
 ### Status of the iteration 4 findings
 

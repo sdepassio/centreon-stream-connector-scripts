@@ -39,6 +39,7 @@ Branche : add-robot-tests
 - 2026-12-31 — Phase 1 — spec-redacteur : spec v4.1 (55 REQ, 35 AC, 7 lots, C-32..C-38 acceptés, corrections V2 réintégrées) ; Q-1 tranchée ; spec-critique lancé (itération 5).
 - 2026-12-31 — Phase 1 — spec-critique itération 5 : v4.1 À REVOIR (0 bloquant, 1 majeur C-39 : vérifications sur le fork à aligner sur la décision Q-1 ; 3 mineurs C-40..C-42). C-32..C-38 résolus.
 - 2026-12-31 — Phase 1 — spec-redacteur lancé pour la v4.2 (C-39..C-42).
+- 2026-12-31 — Phase 1 — spec-redacteur : spec v4.2 (55 REQ, 35 AC ; C-39..C-42 acceptés ; une branche par lot `robot-tests/lot-<n>`) ; Q-2/Q-3 v4.2 soumises à l'utilisateur. Commits bde9caa (.claude) et 6569786 (docs) poussés sur `sdepassio/add-robot-tests`. Worktree `../centreon-stream-connector-scripts-lots` créé sur `robot-tests/lot-1a` (depuis origin/develop be9d6bf, sans suivi amont).
 
 ## Décisions de l'utilisateur
 
@@ -109,16 +110,28 @@ Branche : add-robot-tests
   précédent (LOT-1a depuis `develop`), ne contenant que le harness, la CI et les README. Les
   documents de travail (`docs/robot-tests-ci/`, `.claude/`) restent sur `add-robot-tests` du fork,
   jamais poussés sur centreon. Règle ajoutée au skill coordinateur.
+- **2026-12-31 — Réponses sur la spec v4.2** :
+  - Q-2 : les deux PR de vérification sur le fork ont pour base `robot-tests/lot-6`.
+  - Q-3 : **aucune PR sur le dépôt officiel centreon** ; on ne travaille que sur le fork. Les
+    branches de lots sur le fork sont le livrable ; une éventuelle intégration dans centreon est hors
+    de ce travail.
+  - V1 de la v4.2 : l'utilisateur demande d'abord une relecture du challenger.
+- 2026-12-31 — Phase 1 — spec-redacteur : spec v4.3 (Q-2, Q-3 intégrées ; vérifications « après fusion » devenues hors périmètre) ; spec-critique lancé (itération 6).
+- 2026-12-31 — Phase 1 — spec-critique itération 6 : v4.3 APPROUVÉE (0 bloquant/majeur, 3 mineurs C-43..C-45). V1 en attente.
+- 2026-12-31 — Session mise en pause par l’utilisateur, V1 de la v4.3 toujours en attente.
 
 ## Points ouverts
 
-- Phase 4 (CI) : les jobs de packaging ont besoin des secrets du dépôt `centreon`, donc les
-  procédures C-1/C-3 ne sont pas exécutables : l'utilisateur refuse tout push sur `centreon/*` ;
-  CI vérifiée sur le fork uniquement (voir décisions). AC-18/AC-19 ne sont vérifiables réellement qu'après fusion
-  (ou sur la branche par défaut du fork).
+- Validation V1 de la spec v4.3 (approuvée par spec-critique, itération 6) en attente, avec
+  intégration proposée des mineurs C-43 (base de comparaison des AC-21), C-44 (statut des AC hors
+  périmètre dans LOT-6) et C-45 (push de chaque branche de lot sur le fork après validation).
+- Vérifications hors périmètre (AC-15, fin d'AC-16, AC-18, cache de couches, exécution réelle de
+  LOT-5, REQ-31) : à faire seulement si le code est intégré un jour dans centreon.
 
 ## Pour reprendre
 
 1. Relancer `/coordinateur robot-tests-ci` et lire ce fichier.
-2. Phase 3 post-V2 : vérifier spec v3.2 et corrections du développeur, refaire les revues sur ces corrections, puis phase 4 (testeur en validation, L-6 à compléter avec la mutation `service_description`).
-3. Le dossier `docs/robot-tests-ci/` est commité en local sur `add-robot-tests` (ecdd6ca, non poussé).
+2. Documents dans la copie principale (branche `add-robot-tests`) ; code des lots dans le worktree
+   `../centreon-stream-connector-scripts-lots` (branche `robot-tests/lot-1a`, puis une branche par lot).
+3. Après V1 : LOT-1a (testeur en préparation, puis développeur en TDD, revues, V2, validation, V3,
+   commit sur la branche du lot).
