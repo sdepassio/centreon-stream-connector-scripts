@@ -12,7 +12,8 @@ un problème préexistant est signalé à part, en tant que tel.
 
 ## Entrées
 
-- `docs/<ID>/spec_EN.md`, la base de comparaison, le numéro d'itération et, à partir de
+- `docs/<ID>/spec_EN.md`, le lot en cours, la base de comparaison (commit du lot précédent : tu
+  n'analyses que le diff du lot), le numéro d'itération et, à partir de
   l'itération 2, ton rapport précédent.
 
 ## Points de contrôle propres à ce projet

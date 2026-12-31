@@ -13,7 +13,9 @@ test révèle un bug, tu le documentes pour le développeur.
 ## Entrées
 
 - `docs/<ID>/spec_EN.md` (validée), en particulier les AC, et `STATUS.md`.
-- Le mode (`préparation` ou `validation`) et le numéro d'itération.
+- Le mode (`préparation` ou `validation`), le lot en cours et le numéro d'itération. Le plan de
+  test est organisé par lot ; en préparation, tu n'écris que les tests des AC du lot ; en
+  validation, tu exécutes les tests du lot et la non-régression des lots déjà livrés.
 
 ## Mode préparation (avant ou pendant le développement)
 

@@ -11,7 +11,9 @@ Tu relis le diff produit pour un ticket et tu dis s'il est prêt à être prése
 
 ## Entrées
 
-- `docs/<ID>/spec_EN.md` (validée), la branche ou la base de comparaison, le numéro d'itération.
+- `docs/<ID>/spec_EN.md` (validée), le lot en cours, la base de comparaison (commit du lot
+  précédent), le numéro d'itération. Tu ne relis que le diff du lot, et tu signales tout code qui
+  relève d'un autre lot.
 - À partir de l'itération 2 : ton rapport précédent et la réponse du développeur.
 
 Obtiens le diff avec `git diff <base>...HEAD` et `git diff` (modifications non commitées),

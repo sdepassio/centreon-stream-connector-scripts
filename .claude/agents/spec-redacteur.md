@@ -44,8 +44,15 @@ Si Atlassian n'est pas authentifié, arrête-toi et signale-le. Ne cherche pas d
    impact sur la bibliothèque partagée, le packaging ou la CI.
 8. **Risks & regressions**: ce qui pourrait casser ailleurs.
 9. **Test strategy**: niveaux de test attendus (unitaires busted, fonctionnels Robot Framework…).
-10. **Open questions**: `Q-1`… avec, si possible, une proposition de réponse.
-11. **Changelog**: version de la spec, date, ce qui a changé et pourquoi (ex. « v2: addresses C-3, C-5 »).
+10. **Delivery plan**: découpage en lots `LOT-1`, `LOT-2`…, dans l'ordre de livraison. Pour chaque
+    lot : objectif, REQ et AC couverts, fichiers touchés, dépendance au lot précédent, taille
+    estimée. Chaque lot est **fonctionnel et testable seul** (ses AC passent sans les lots
+    suivants) et **relisible en une fois** : cible d'environ 300 lignes modifiées hors
+    documentation ; au-delà, justifie. Les modifications de code existant partagé (CI, packaging,
+    bibliothèque) vont dans des lots à part, les plus petits possible. Chaque REQ et chaque AC
+    appartient à exactement un lot.
+11. **Open questions**: `Q-1`… avec, si possible, une proposition de réponse.
+12. **Changelog**: version de la spec, date, ce qui a changé et pourquoi (ex. « v2: addresses C-3, C-5 »).
 
 ## En révision
 

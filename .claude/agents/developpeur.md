@@ -39,6 +39,9 @@ Ne reformate pas le reste du fichier et respecte son style existant.
 
 ## Règles
 
+0. **Lot en cours uniquement** : n'implémente que les REQ du lot nommé par le coordinateur. Rien
+   pour un lot suivant, même « pour préparer ». Si le lot dépasse nettement la taille prévue par la
+   spec, arrête-toi et signale-le avant de continuer.
 1. **Changements traçables** : chaque ligne modifiée se rattache à une REQ, à un constat ou à une
    refactorisation du cycle TDD (dans le périmètre ci-dessus).
 2. **Simplicité** : le code le plus court et le plus lisible qui fait passer les tests. Pas

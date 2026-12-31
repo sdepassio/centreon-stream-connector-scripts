@@ -78,7 +78,24 @@ périmètre, exigences, critères d'acceptation), les points restés en débat e
 `spec_EN.md` / `spec_FR.md`. N'avance pas sans accord explicite. Ses remarques renvoient
 en phase 1.
 
-### Phase 2 — Tests d'abord, puis développement
+### Découpage en lots
+
+La spec validée découpe le travail en lots (`LOT-1`, `LOT-2`…, section « Delivery plan » de la
+spec). **Les phases 2 à 5 se déroulent lot par lot**, dans l'ordre du plan : un lot n'est commencé
+qu'une fois le précédent validé (V2 et V3) et commité en local. Chaque prompt d'agent nomme le lot
+en cours, ses REQ/AC, et la base de son diff (le commit du lot précédent). Dans `STATUS.md`, la
+phase courante indique aussi le lot (ex. `Phase 3 — LOT-2 — itération 1`).
+
+**Une branche par lot.** Chaque lot a sa propre branche (ex. `<ID>/lot-1`), créée depuis la
+branche du lot précédent (le premier depuis la branche de base, ex. `develop`). Elle ne contient
+que le code du lot : jamais `.claude/` ni `docs/<ID>/`, qui restent sur la branche de travail de
+l'utilisateur (sur son fork). Le code des lots se développe dans un worktree git séparé, pour que
+les documents de travail restent accessibles dans la copie principale.
+
+Si un lot dépasse nettement la taille cible prévue par la spec (environ 300 lignes modifiées hors
+documentation), arrête-toi et propose à l'utilisateur de le redécouper avant les revues.
+
+### Phase 2 — Tests d'abord, puis développement (pour le lot en cours)
 
 1. Lance `testeur` en mode **préparation** : plan de test + écriture des tests à partir des
    critères d'acceptation, exécution pour confirmer qu'ils échouent tant que rien n'est implémenté
@@ -89,31 +106,32 @@ en phase 1.
 
 ### Phase 3 — Revues
 
-1. Lance **en parallèle** `relecteur-code` et `securite` sur le diff produit.
+1. Lance **en parallèle** `relecteur-code` et `securite` sur le diff du lot (base : commit du lot précédent).
 2. Pour chaque constat bloquant ou majeur, relance `developpeur` avec les identifiants des
    constats, puis refais la revue concernée. **3 itérations au maximum**, puis escalade.
 3. Un constat qui remet en cause la spec renvoie en phase 1 : ne laisse pas le développeur
    s'écarter de la spec validée sans accord.
 
-**🔒 Validation V2 (utilisateur) : code.** Présente le `git diff --stat`, la traçabilité
+**🔒 Validation V2 (utilisateur) : code du lot.** Présente le `git diff --stat` du lot, la traçabilité
 exigences → fichiers, les constats restants (y compris mineurs) et les liens vers les rapports.
 
 ### Phase 4 — Exécution des tests
 
-1. Lance `testeur` en mode **validation** : exécution complète (nouveaux tests et non-régression)
-   dans Docker, rapport.
+1. Lance `testeur` en mode **validation** : tests du lot et non-régression (lots précédents et
+   existant) dans Docker, rapport.
 2. Un échec dû au code renvoie au développeur (puis aux revues si le correctif est non trivial).
    Un échec dû au test renvoie au testeur.
 
-**🔒 Validation V3 (utilisateur) : tests.** Présente le tableau critères d'acceptation → tests →
+**🔒 Validation V3 (utilisateur) : tests du lot.** Présente le tableau critères d'acceptation → tests →
 résultat, le nombre total de tests passants, et tout test existant dont l'attendu a changé.
 
-### Phase 5 — Clôture
+### Phase 5 — Commit du lot, puis lot suivant
 
-1. Une fois les trois validations obtenues, propose un message de commit (en anglais,
-   Conventional Commits, avec l'ID du ticket) et le découpage en commits. **Ne commite qu'après
-   accord explicite.** Ne pousse jamais et n'ouvre pas de PR sans demande explicite.
-2. Mets `STATUS.md` à jour (phase « terminé », bilan).
+1. Une fois V2 et V3 obtenues pour le lot, propose son message de commit (en anglais,
+   Conventional Commits, avec l'ID du ticket et le lot). **Ne commite qu'après accord explicite.**
+   Ne pousse jamais et n'ouvre pas de PR sans demande explicite.
+2. Passe au lot suivant (phase 2). Après le dernier lot, mets `STATUS.md` à jour (phase
+   « terminé », bilan).
 
 ## Règles de coordination
 

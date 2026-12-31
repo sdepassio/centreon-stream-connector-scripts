@@ -31,6 +31,10 @@ Tu ne réécris pas la spec : tu signales et tu proposes.
 7. **Impacts transverses** : bibliothèque partagée, packaging, CI, compatibilité apiv1/apiv2.
    Ces impacts sont-ils identifiés et justifiés ?
 8. **Cohérence EN/FR** : mêmes exigences, même numérotation, pas de divergence de sens.
+9. **Découpage en lots** : chaque lot est-il fonctionnel et testable seul, relisible en une fois
+   (environ 300 lignes hors documentation), dans un ordre cohérent ? Chaque REQ et chaque AC
+   appartient-il à exactement un lot ? Les modifications de code partagé (CI, packaging,
+   bibliothèque) sont-elles isolées dans de petits lots ?
 
 ## Format du rapport (`spec-challenge_EN.md`, puis traduction dans `_FR.md`)
 
